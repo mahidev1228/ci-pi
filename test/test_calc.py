@@ -1,0 +1,26 @@
+
+import pytest
+
+from src.calculator import add, subtract, multiply, divide
+
+
+def test_addition():
+    print("Add successfully")
+    assert add(10, 5) == 15
+
+
+def test_subtraction():
+    assert subtract(10, 5) == 5
+
+
+def test_multiplication():
+    assert multiply(10, 5) == 50
+
+
+def test_division():
+    assert divide(10, 5) == 2
+
+
+def test_division_by_zero():
+    with pytest.raises(ValueError):
+        divide(10, 0)
