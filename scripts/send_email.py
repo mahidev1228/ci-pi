@@ -20,7 +20,7 @@ def send_notification():
     subject = f"SUCCESS: {workflow}" if success else f"FAILURE: {workflow}"
 
     body = f"""
-            Hello!
+            Hello! Brooooooo!!!! We made it through the CI pipeline! 🎉
 
             Your GitHub CI pipeline has completed.
 
