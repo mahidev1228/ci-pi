@@ -42,7 +42,7 @@ jobs:
       - name: Check Python syntax
         run: python -m compileall -q src test scripts
 
-      - name: Run tests with coverage
+      - name: Run test with coverage
         run: |
           python -m pytest -v \
             --cov=src \
