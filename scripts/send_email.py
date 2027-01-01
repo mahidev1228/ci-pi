@@ -1,4 +1,3 @@
-
 import os
 import smtplib
 from email.message import EmailMessage
@@ -18,11 +17,7 @@ def send_notification():
 
     success = status == "success"
 
-    subject = (
-        f"SUCCESS: {workflow}"
-        if success
-        else f"FAILURE: {workflow}"
-    )
+    subject = f"SUCCESS: {workflow}" if success else f"FAILURE: {workflow}"
 
     body = f"""
             Hello!
@@ -57,3 +52,4 @@ def send_notification():
 
 if __name__ == "__main__":
     send_notification()
+    
