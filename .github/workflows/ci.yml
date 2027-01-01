@@ -45,19 +45,19 @@ jobs:
         run: python -m pip check
 
       - name: Flake8 linting
-        run: python -m flake8 src test --max-line-length=88
+        run: python -m flake8 src test send_email.py --max-line-length=88
 
       - name: Check formatting with Black
-        run: python -m black --check src test notify.py
+        run: python -m black --check src test send_email.py
 
       - name: Security scan with Bandit
-        run: python -m bandit -r src notify.py -ll -ii
+        run: python -m bandit -r src send_email.py -ll -ii
 
       - name: Audit dependencies
         run: python -m pip_audit -r requirements-dev.txt
 
       - name: Check Python syntax
-        run: python -m compileall -q src test notify.py
+        run: python -m compileall -q src test send_email.py
 
       - name: Run tests with coverage
         run: |
@@ -75,19 +75,16 @@ jobs:
           path: coverage.xml
           if-no-files-found: ignore
 
-      - name: Send success email
-        if: ${{ success() && github.event_name == 'push' }}
-        run: python notify.py success
-        env:
-          GMAIL_USERNAME: ${{ secrets.GMAIL_USERNAME }}
-          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          MAIL_TO: ${{ secrets.MAIL_TO }}
-
-      - name: Send failure email
-        if: ${{ failure() && github.event_name == 'push' }}
+      - name: Send CI email notification
+        if: ${{ always() && github.event_name == 'push' }}
         continue-on-error: true
-        run: python notify.py failure
         env:
           GMAIL_USERNAME: ${{ secrets.GMAIL_USERNAME }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          MAIL_TO: ${{ secrets.MAIL_TO }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          CI_STATUS: ${{ job.status }}
+          GITHUB_WORKFLOW_NAME: ${{ github.workflow }}
+          GITHUB_REPOSITORY_NAME: ${{ github.repository }}
+          GITHUB_BRANCH: ${{ github.ref_name }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python scripts/send_email.py
