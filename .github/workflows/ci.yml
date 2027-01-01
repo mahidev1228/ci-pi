@@ -1,71 +1,143 @@
 
-name: Python CI Pipeline
+# name: Python CI Pipeline
+
+# on:
+#   push:
+#     branches:
+#       - main
+
+#   pull_request:
+#     branches:
+#       - main
+
+# permissions:
+#   contents: read
+
+# jobs:
+#   test:
+#     name: Code Quality and Tests
+#     runs-on: ubuntu-latest
+#     timeout-minutes: 10
+
+#     steps:
+#       # 1. Download repository
+#       - name: Checkout code
+#         uses: actions/checkout@v4
+
+#       # 2. Configure Python
+#       - name: Setup Python
+#         uses: actions/setup-python@v5
+#         with:
+#           python-version: "3.12"
+
+#       # 3. Install development tools
+#       - name: Install dependencies
+#         run: |
+#           python -m pip install --upgrade pip
+#           python -m pip install pytest ruff
+
+#       # 4. Check code quality
+#       - name: Lint with Ruff
+#         run: ruff check .
+
+#       # 5. Check code formatting
+#       - name: Check formatting
+#         run: ruff format --check .
+
+#       # 6. Check Python syntax
+#       - name: Check Python syntax
+#         run: python -m compileall -q src test notify.py
+
+#       # 7. Run automated tests
+#       - name: Run pytest
+#         run: python -m pytest -v
+
+#       # 8. Send success email
+#       - name: Send success notification
+#         if: success() && github.event_name == 'push'
+#         run: python notify.py success
+#         env:
+#           GMAIL_USERNAME: ${{ secrets.GMAIL_USERNAME }}
+#           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+#           MAIL_TO: ${{ secrets.MAIL_TO }}
+
+#       # 9. Send failure email
+#       - name: Send failure notification
+#         if: failure() && github.event_name == 'push'
+#         run: python notify.py failure
+#         env:
+#           GMAIL_USERNAME: ${{ secrets.GMAIL_USERNAME }}
+#           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+#           MAIL_TO: ${{ secrets.MAIL_TO }}
+
+
+name: Python CI
 
 on:
   push:
     branches:
       - main
-
   pull_request:
     branches:
       - main
-
-permissions:
-  contents: read
+  workflow_dispatch:
 
 jobs:
-  test:
-    name: Code Quality and Tests
+  ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+
+    permissions:
+      contents: read
 
     steps:
-      # 1. Download repository
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Configure Python
-      - name: Setup Python
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
-      # 3. Install development tools
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pytest ruff
+          pip install -r requirements-dev.txt
 
-      # 4. Check code quality
-      - name: Lint with Ruff
-        run: ruff check .
+      - name: Flake8 linting
+        run: flake8 src tests scripts
 
-      # 5. Check code formatting
-      - name: Check formatting
-        run: ruff format --check .
+      - name: Black formatting check
+        run: black --check src tests scripts
 
-      # 6. Check Python syntax
-      - name: Check Python syntax
-        run: python -m compileall -q src test notify.py
+      - name: Run unit tests with coverage
+        run: |
+          pytest             --cov=src             --cov-report=term-missing             --cov-report=xml:coverage.xml             --cov-report=html:htmlcov             --cov-fail-under=90
 
-      # 7. Run automated tests
-      - name: Run pytest
-        run: python -m pytest -v
+      - name: Bandit security scan
+        run: bandit -r src scripts -x tests
 
-      # 8. Send success email
-      - name: Send success notification
-        if: success() && github.event_name == 'push'
-        run: python notify.py success
+      - name: Dependency vulnerability scan
+        run: pip-audit
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            coverage.xml
+            htmlcov/
+          if-no-files-found: ignore
+
+      - name: Send CI email
+        if: always()
+        continue-on-error: true
         env:
-          GMAIL_USERNAME: ${{ secrets.GMAIL_USERNAME }}
-          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          MAIL_TO: ${{ secrets.MAIL_TO }}
-
-      # 9. Send failure email
-      - name: Send failure notification
-        if: failure() && github.event_name == 'push'
-        run: python notify.py failure
-        env:
-          GMAIL_USERNAME: ${{ secrets.GMAIL_USERNAME }}
-          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          MAIL_TO: ${{ secrets.MAIL_TO }}
+          SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          CI_EMAIL_RECIPIENT: ${{ secrets.CI_EMAIL_RECIPIENT }}
+          CI_STATUS: ${{ job.status }}
+        run: python scripts/send_ci_email.py
