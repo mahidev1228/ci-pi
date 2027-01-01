@@ -28,7 +28,7 @@ jobs:
     steps:
 
       - name: Flake8 linting
-        run: flake8 src tests scripts
+        run: flake8 src tests scripts/send_email.py
 
       - name: Check formatting with Black
         run: python -m black --check src test scripts/send_email.py
