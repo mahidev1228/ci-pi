@@ -87,4 +87,4 @@ jobs:
           GITHUB_REPOSITORY_NAME: ${{ github.repository }}
           GITHUB_BRANCH: ${{ github.ref_name }}
           GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python scripts/scripts/send_email.py
+        run: python scripts/send_email.py
